@@ -315,6 +315,8 @@ namespace fixedphilip::math
         static void convert(const std::string& input, const std::string& destination_units, int decimals = -1, bool separate = false,
             std::string* result_out = nullptr, std::string* family_name_out = nullptr, number_t* single_dest_result_out = nullptr);
 
+        //static find
+
         // Update the internal list of unit families with the latest currency exchange information
         static bool update_currencies(const nlohmann::json& data);
     };

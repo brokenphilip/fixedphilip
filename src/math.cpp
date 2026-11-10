@@ -320,7 +320,7 @@ namespace fixedphilip::math
 		try
 		{
 			std::string date = data.begin().value().at("date");
-			family_name = std::format("Currency ({})", date);
+			family_name = std::format("Currency ({})", date.substr(5)); // skip day of week
 		}
 		catch (const std::exception& e)
 		{
@@ -358,7 +358,6 @@ namespace fixedphilip::math
 			try
 			{
 				name = currency_info.at("code");
-				bulbtils::string::inplace::to_lowercase(name);
 			}
 			catch (const std::exception& e)
 			{
@@ -451,7 +450,10 @@ namespace fixedphilip::math
 				continue;
 			}
 
-			currency_conversion_family.units.push_back(conversion_currency { pretty_print, name, currency_to_usd, usd_to_currency });
+			auto name_lowercase = name;
+			bulbtils::string::inplace::to_lowercase(name_lowercase);
+
+			currency_conversion_family.units.push_back(conversion_currency { std::format("{} ({})", pretty_print, name), name_lowercase, currency_to_usd, usd_to_currency});
 		}
 
 		if (currency_conversion_family.units.empty())
