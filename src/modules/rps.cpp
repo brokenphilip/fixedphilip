@@ -384,6 +384,16 @@ namespace discofloor
                 co_return;
             }
 
+            if (slash_command->command.is_user_app_interaction())
+            {
+                auto perms = slash_command->command.get_resolved_permission(slash_command->command.usr.id);
+                if (!perms.can(dpp::p_use_external_apps))
+                {
+                    slash_command->reply(":x: **| The \"Use External Apps\" permission is required to create RPS games**");
+                    co_return;
+                }
+            }
+
             dpp::component select_rps;
             select_rps.set_id("select_rps");
             select_rps.set_type(dpp::cot_selectmenu);
