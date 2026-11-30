@@ -44,8 +44,8 @@ namespace discofloor
         public:
             player_choice(const std::string& player, choice choice) : player_(player), choice_(choice) {}
 
-            auto player() const { return player_; }
-            auto choice() const { return choice_; }
+            auto get_player() const { return player_; }
+            auto get_choice() const { return choice_; }
 
             bool operator>(const player_choice& other) const
             {
@@ -107,7 +107,7 @@ namespace discofloor
                 content.set_content(std::format(
                     "**{}** wanted to play rock, paper, scissors!\n"
                     "-# This game expired - create a new one using {}",
-                    host_choice_.player(), command_));
+                    host_choice_.get_player(), command_));
 
                 dpp::component container;
                 container.set_type(dpp::cot_container);
@@ -130,7 +130,7 @@ namespace discofloor
             static auto is_rps_form(const std::string& event_id) { return event_id.starts_with(modal_prefix); }
 
             // get the host player
-            auto player() const { return host_choice_.player(); }
+            auto player() const { return host_choice_.get_player(); }
 
             // is this rps game completed (resolved or timed out)
             auto completed() const { return game_interaction_.timed_out(); }
@@ -198,8 +198,8 @@ namespace discofloor
             // returns false if timed out, true otherwise
             bool resolve(const player_choice& opponent_choice)
             {
-                auto host_player = host_choice_.player();
-                auto opp_player = opponent_choice.player();
+                auto host_player = host_choice_.get_player();
+                auto opp_player = opponent_choice.get_player();
 
                 dpp::component container;
                 container.set_type(dpp::cot_container);
@@ -209,8 +209,8 @@ namespace discofloor
                 title.set_content(std::format(
                     "### {} {} :vs: {} {}",
                     host_player,
-                    choice_data[host_choice_.choice()].emoji,
-                    choice_data[opponent_choice.choice()].emoji,
+                    choice_data[host_choice_.get_choice()].emoji,
+                    choice_data[opponent_choice.get_choice()].emoji,
                     opp_player));
 
                 dpp::component separator;
