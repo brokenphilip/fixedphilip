@@ -51,20 +51,12 @@ namespace discofloor
 
         static dpp::task<void> run_extract_emojis(const run_event& event)
         {
-            struct extracted_emoji
-            {
-                dpp::emoji emoji;
-                bool unknown_if_animated;
-
-                extracted_emoji(const dpp::emoji& emoji, bool unknown_if_animated)
-                    : emoji(emoji), unknown_if_animated(unknown_if_animated) {}
-            };
             static std::regex emoji_regex("<(a)?:([^:]+):([0-9]+)>");
 
             // Extract emojis from a string (chat message, user status, user about me...)
-            auto extract_emojis = [](const std::string& str) -> std::vector<extracted_emoji>
+            auto extract_emojis = [](const std::string& str) -> std::vector<dpp::emoji>
             {
-                std::vector<extracted_emoji> emojis;
+                std::vector<dpp::emoji> emojis;
                 for (auto it = std::sregex_iterator(str.begin(), str.end(), emoji_regex); it != std::sregex_iterator(); it++)
                 {
                     auto& smatch = *it;
@@ -73,7 +65,7 @@ namespace discofloor
                     auto name = smatch[2].str();
                     auto id = smatch[3].str();
 
-                    emojis.emplace_back(dpp::emoji(name, id, animated ? dpp::e_animated : 0), false);
+                    emojis.emplace_back(name, id, animated ? dpp::e_animated : 0);
                 }
                 return emojis;
             };
@@ -81,22 +73,33 @@ namespace discofloor
             if (auto message_ctx_menu = event.get_message_context_menu())
             {
                 auto message = message_ctx_menu->get_message();
-
                 auto extracted_emojis = extract_emojis(message.content);
-                for (auto& reaction : message.reactions)
+
+                //for (auto& reaction : message.reactions)
+                //{
+                //    auto id = reaction.emoji_id;
+                //    if (id != 0)
+                //    {
+                //        extracted_emojis.emplace_back(reaction.emoji_name, id);
+                //    }
+                //}
+                // todo: nuke me when dpp::reaction adds support for animated emojis
+                auto raw = nlohmann::json::parse(message_ctx_menu->raw_event);
+                auto reactions = raw["d"]["data"]["resolved"]["messages"].begin().value()["reactions"];
+                for (const auto& reaction : reactions)
                 {
-                    auto id = reaction.emoji_id;
-                    if (id != 0)
+                    auto emoji = reaction["emoji"];
+
+                    auto name = dpp::string_not_null(&emoji, "name");
+                    auto id = dpp::snowflake_not_null(&emoji, "id");
+                    auto animated = dpp::bool_not_null(&emoji, "animated");
+                    if (id)
                     {
-                        extracted_emojis.emplace_back(dpp::emoji(reaction.emoji_name, id), true);
+                        extracted_emojis.emplace_back(name, id, animated ? dpp::e_animated : 0);
                     }
                 }
 
                 bool has_sticker = message.stickers.size();
-
-                dpp::sticker asd;
-                asd.get_url();
-
                 if (extracted_emojis.empty() && !has_sticker)
                 {
                     event.reply(dpp::message(":frame_photo: **| No emojis or stickers found in this message.**").set_flags(dpp::m_ephemeral));
@@ -108,25 +111,9 @@ namespace discofloor
 
                 for (int i = 0; i < extracted_emojis.size(); i++)
                 {
-                    auto& emoji = extracted_emojis[i].emoji;
-                    if (!extracted_emojis[i].unknown_if_animated)
-                    {
-                        reply_message += std::format("\n{}. \"<{}\\:{}\\:{}>\" - <{}>",
-                            i + 1, emoji.is_animated() ? "a" : "", emoji.name, std::to_string(emoji.id), emoji.get_url(4096));
-                    }
-                    else
-                    {
-                        auto emoji_animated = emoji;
-                        emoji_animated.flags |= dpp::e_animated;
-
-                        reply_message += std::format(
-                            "\n{}. Reaction emoji (unknown if animated or not)"
-                            "\n  - \"<\\:{}\\:{}>\" - <{}>"
-                            "\n  - \"<a\\:{}\\:{}>\" - <{}>",
-                            i + 1,
-                            emoji.name, std::to_string(emoji.id), emoji.get_url(4096, dpp::i_png, false),
-                            emoji_animated.name, std::to_string(emoji_animated.id), emoji_animated.get_url(4096, dpp::i_gif, true));
-                    }
+                    auto& emoji = extracted_emojis[i];
+                    reply_message += std::format("\n{}. \"<{}\\:{}\\:{}>\" - <{}>",
+                        i + 1, emoji.is_animated() ? "a" : "", emoji.name, std::to_string(emoji.id), emoji.get_url(4096));
                 }
                 if (has_sticker)
                 {
