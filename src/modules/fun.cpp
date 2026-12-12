@@ -47,12 +47,12 @@ namespace discofloor
                         return false;
                     }
 
-                    id = dpp::snowflake(id_str);
-                    if (!id)
-                    {
-                        new_load_settings.error("invalid ID");
-                        return false;
-                    }
+                    //id = dpp::snowflake(id_str);
+                    //if (!id)
+                    //{
+                    //    new_load_settings.error("invalid ID");
+                    //    return false;
+                    //}
 
                     if (!json_try_at(data, new_load_settings, "animated", animated))
                     {
@@ -68,9 +68,17 @@ namespace discofloor
                 }
             };
 
-            emoji heads, tails, flipping;
-            emoji rolling[6];
-            emoji rolled[6];
+            static inline emoji coin = { "coin", 0, false };
+            static inline emoji game_die = { "game_die", 0, false };
+
+            emoji heads = coin;
+            emoji tails = coin;
+            emoji flipping = coin;
+            emoji rolling[6] = { game_die, game_die, game_die, game_die, game_die, game_die };
+            emoji rolled[6] = { game_die, game_die, game_die, game_die, game_die, game_die };
+
+            uint32_t flipping_seconds = 0;
+            uint32_t rolling_seconds = 0;
 
             virtual nlohmann::json struct_to_json(const bulbtils::file::settings& save_settings) const override final
             {
@@ -93,6 +101,8 @@ namespace discofloor
                     { "flipping", flipping.struct_to_json(save_settings) },
                     { "rolling", rolling_array },
                     { "rolled", rolled_array },
+                    { "flipping_seconds", flipping_seconds },
+                    { "rolling_seconds", rolling_seconds },
                 };
             }
             virtual bool json_to_struct(const nlohmann::json& data, const bulbtils::file::settings& load_settings) override final
@@ -164,6 +174,9 @@ namespace discofloor
                         return false;
                     }
                 }
+
+                json_try_at(data, load_settings, "flipping_seconds", flipping_seconds);
+                json_try_at(data, load_settings, "rolling_seconds", rolling_seconds);
                 return true;
             }
         };
@@ -184,32 +197,46 @@ namespace discofloor
             auto cluster = event.get_bot();
             if (auto message_command = event.get_message_command())
             {
-                auto result = co_await message_command->co_reply(send);
-                if (result.is_error())
+                if (wait_seconds)
                 {
-                    log_event(event, dpp::ll_error, "send_wait_edit: co_reply failed - " + result.get_error().human_readable);
-                    co_return;
+                    auto result = co_await message_command->co_reply(send);
+                    if (result.is_error())
+                    {
+                        log_event(event, dpp::ll_error, "send_wait_edit: co_reply failed - " + result.get_error().human_readable);
+                        co_return;
+                    }
+
+                    co_await cluster->co_sleep(wait_seconds);
+
+                    auto msg = result.get<dpp::message>();
+                    msg.set_content(edit);
+                    event.get_bot()->message_edit(msg);
                 }
-
-                co_await cluster->co_sleep(wait_seconds);
-
-                auto msg = result.get<dpp::message>();
-                msg.set_content(edit);
-                event.get_bot()->message_edit(msg);
+                else
+                {
+                    message_command->reply(edit);
+                }
 
             }
             else if (auto slash_command = event.get_slash_command())
             {
-                auto result = co_await slash_command->co_reply(send);
-                if (result.is_error())
+                if (wait_seconds)
                 {
-                    log_event(event, dpp::ll_error, "send_wait_edit: co_reply failed - " + result.get_error().human_readable);
-                    co_return;
+                    auto result = co_await slash_command->co_reply(send);
+                    if (result.is_error())
+                    {
+                        log_event(event, dpp::ll_error, "send_wait_edit: co_reply failed - " + result.get_error().human_readable);
+                        co_return;
+                    }
+
+                    co_await cluster->co_sleep(wait_seconds);
+
+                    slash_command->edit_original_response(dpp::message(edit));
                 }
-
-                co_await cluster->co_sleep(wait_seconds);
-
-                slash_command->edit_original_response(dpp::message(edit));
+                else
+                {
+                    slash_command->reply(edit);
+                }
             }
         }
 
@@ -222,7 +249,7 @@ namespace discofloor
 
             auto flipped_msg = std::format("{} **| You flipped {}.**", flipped, heads ? "heads" : "tails");
 
-            co_await send_wait_edit(event, flipping_msg, 2, flipped_msg);
+            co_await send_wait_edit(event, flipping_msg, config.flipping_seconds, flipped_msg);
         }
 
         dpp::task<void> run_dice(const run_event& event)
@@ -235,7 +262,7 @@ namespace discofloor
             auto rolling_msg = rolling.mention();
             auto rolled_msg = std::format("{} **| You rolled a {}.**", rolled.mention(), number + 1);
 
-            co_await send_wait_edit(event, rolling_msg, 5, rolled_msg);
+            co_await send_wait_edit(event, rolling_msg, config.rolling_seconds, rolled_msg);
         }
 
         virtual std::vector<bot_command> commands(bot& bot) override final
@@ -259,7 +286,7 @@ namespace discofloor
             bot.append_loggers(config_settings);
 
             auto result = config.load(config_settings);
-            if (result != bulbtils::file::r_success)
+            if (result != bulbtils::file::r_success && result != bulbtils::file::r_file_not_found)
             {
                 bot.log(dpp::ll_error, "Failed to load 'fun.json' - fun module will not be loaded");
                 return false;
