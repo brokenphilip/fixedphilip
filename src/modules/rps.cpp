@@ -1,5 +1,4 @@
 #include <discofloor/bot.h>
-#include <discofloor/timed_interaction.h>
 
 #include <bulbtils/string.h>
 
@@ -228,7 +227,7 @@ namespace discofloor
                 }
                 else
                 {
-                    content.set_content(std::format("-# {} wins - {}", host_choice_ > opponent_choice ? host_player : opp_player, motivator));
+                    content.set_content(std::format("-# :trophy: {} wins - {}", host_choice_ > opponent_choice ? host_player : opp_player, motivator));
                 }
 
                 container.add_component_v2(title);

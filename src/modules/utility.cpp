@@ -89,12 +89,11 @@ namespace discofloor
                 for (const auto& reaction : reactions)
                 {
                     auto emoji = reaction["emoji"];
-
-                    auto name = dpp::string_not_null(&emoji, "name");
                     auto id = dpp::snowflake_not_null(&emoji, "id");
-                    auto animated = dpp::bool_not_null(&emoji, "animated");
                     if (id)
                     {
+                        auto name = dpp::string_not_null(&emoji, "name");
+                        auto animated = dpp::bool_not_null(&emoji, "animated");
                         extracted_emojis.emplace_back(name, id, animated ? dpp::e_animated : 0);
                     }
                 }

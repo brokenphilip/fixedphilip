@@ -1,18 +1,18 @@
 #include <discofloor/bot.h>
-#include <discofloor/timed_interaction.h>
 
 namespace discofloor
 {
     class notes_module : public bot_module
     {
-        static inline timed_book* active_book = nullptr;
+        //static inline timed_book* active_book = nullptr;
+        static inline timed_manager::handle last_book = 0;
 
         static dpp::task<void> run_notes(const run_event& event)
         {
-            if (active_book)
-            {
-                delete active_book;
-            }
+            //if (active_book)
+            //{
+            //    delete active_book;
+            //}
 
             std::vector<std::string> example
             {
@@ -39,7 +39,7 @@ namespace discofloor
                 "> https://discord.com/channels/1524539150471004160/1524539151129776200/1553447831694610534\n"
             };
 
-            active_book = new timed_book("### :alarm_clock: | Reminders", timed_book::make_component_vectors_from_string_contents_vector(example),
+            last_book = event.get_bot()->create_timed<timed_book>("### :alarm_clock: | Reminders", timed_book::make_component_vectors_from_string_contents_vector(example),
                 timed_book::tm_disable_buttons, event.command_invoker().id, 1, *event.get_interaction_create(), 60);
             co_return;
         }
@@ -98,10 +98,10 @@ namespace discofloor
 
         static dpp::task<void> run_notes2(const run_event& event)
         {
-            if (active_book)
-            {
-                delete active_book;
-            }
+            //if (active_book)
+            //{
+            //    delete active_book;
+            //}
 
             auto note_1 = note2(
                 "1\\. <t:1793392200:R>\n"
@@ -159,24 +159,33 @@ namespace discofloor
             page_3.insert(page_3.end(), note_7.begin(), note_7.end());
             page_3.insert(page_3.end(), note_8.begin(), note_8.end());
 
-            active_book = new timed_book("### :alarm_clock: | Reminders", component_vectors, timed_book::tm_disable_buttons, event.command_invoker().id, 1, *event.get_interaction_create(), 60);
+            last_book = event.get_bot()->create_timed<timed_book>("### :alarm_clock: | Reminders", component_vectors,
+                timed_book::tm_disable_buttons, event.command_invoker().id, 1, *event.get_interaction_create(), 60);
             co_return;
         }
 
         static dpp::task<void> run_modnote(const run_event& event)
         {
-            if (!active_book)
+            //if (!active_book)
+            //{
+            //    event.reply("nuh uh");
+            //}
+
+            auto book = static_cast<timed_book*>(event.get_bot()->get_timed(last_book));
+            if (book)
+            {
+                book->modify([](std::string& title, std::vector<std::vector<dpp::component>>& contents)
+                {
+                    title = "modified :3";
+                    contents.erase(contents.begin() + 1);
+                    return 1;
+                });
+                event.reply("OK");
+            }
+            else
             {
                 event.reply("nuh uh");
             }
-
-            active_book->modify([](std::string& title, std::vector<std::vector<dpp::component>>& contents)
-            {
-                title = "modified :3";
-                contents.erase(contents.begin() + 1);
-                return 1;
-            });
-            event.reply("OK");
             co_return;
         }
 
@@ -191,10 +200,10 @@ namespace discofloor
 
         inline virtual void destroy(bot& bot) override final
         {
-            if (active_book)
-            {
-                delete active_book;
-            }
+            //if (active_book)
+            //{
+            //    delete active_book;
+            //}
         }
     public:
         notes_module() : bot_module("notes") {}
