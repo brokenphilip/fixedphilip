@@ -105,20 +105,56 @@ namespace discofloor
                     co_return;
                 }
 
-                std::string reply_message = std::format(":frame_photo: **| Extracted {} emoji{}{} from this message:**",
-                    extracted_emojis.size(), extracted_emojis.size() == 1 ? "" : "s", has_sticker? " and 1 sticker" : "");
-
-                for (int i = 0; i < extracted_emojis.size(); i++)
+                auto create_component = [](const std::string& text, const std::string& url) -> dpp::component
                 {
+                    auto text_display = dpp::component();
+                    text_display.set_type(dpp::cot_text_display);
+                    text_display.set_content(text);
+
+                    auto thumbnail = dpp::component();
+                    thumbnail.set_type(dpp::cot_thumbnail);
+                    thumbnail.set_thumbnail(url);
+
+                    auto section = dpp::component();
+                    section.set_type(dpp::cot_section);
+                    section.add_component_v2(text_display);
+                    section.set_accessory(thumbnail);
+                    return section;
+                };
+
+                constexpr int emojis_per_page = 5;
+                std::vector<std::vector<dpp::component>> emoji_infos;
+
+                emoji_infos.emplace_back();
+                int page_index = 0;
+
+                int count = extracted_emojis.size();
+                for (int i = 0; i < count; i++)
+                {
+                    if (i != 0 && i % emojis_per_page == 0)
+                    {
+                        emoji_infos.emplace_back();
+                        page_index++;
+                    }
                     auto& emoji = extracted_emojis[i];
-                    reply_message += std::format("\n{}. \"<{}\\:{}\\:{}>\" - <{}>",
-                        i + 1, emoji.is_animated() ? "a" : "", emoji.name, std::to_string(emoji.id), emoji.get_url(4096));
+                    emoji_infos[page_index].push_back(create_component(std::format("{}\\. **\\:{}\\:**\n```\n{}\n```", 
+                        i + 1, emoji.name, std::to_string(emoji.id)), emoji.get_url(4096)));
                 }
                 if (has_sticker)
                 {
-                    reply_message += std::format("\n{}. \"{}\" - <{}>", extracted_emojis.size() + 1, message.stickers[0].name, message.stickers[0].get_url());
+                    if (count != 0 && count % emojis_per_page == 0)
+                    {
+                        emoji_infos.emplace_back();
+                        page_index++;
+                    }
+                    emoji_infos[page_index].push_back(create_component(std::format("{}\\. **\"{}\"**\n```\n{}\n```", 
+                        count + 1, message.stickers[0].name, std::to_string(message.stickers[0].id)), message.stickers[0].get_url()));
                 }
-                event.reply(dpp::message(reply_message).set_flags(dpp::m_ephemeral));
+
+                std::string title = std::format("### :frame_photo: | Extracted {} emoji{}{} from this message:",
+                    extracted_emojis.size(), extracted_emojis.size() == 1 ? "" : "s", has_sticker ? " and 1 sticker" : "");
+
+                event.get_bot()->create_timed<timed_book>(title, emoji_infos, timed_book::tm_disable_buttons, message_ctx_menu->command.usr.id, 1, *message_ctx_menu, 60, true);
             }
             // uncomment when we're able to get emojis from status and aboutme
             //else if (auto user_ctx_menu = event.get_user_context_menu())
