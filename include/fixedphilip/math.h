@@ -313,7 +313,8 @@ namespace fixedphilip::math
         // Pass "result_out" to get the resulting string and "family_name_out" to get the resulting unit family
         // If you've supplied only one "destination" unit, you may also pass "single_dest_result_out" to get the numeric result
         static void convert(const std::string& input, const std::string& destination_units, int decimals = -1, bool separate = false,
-            std::string* result_out = nullptr, std::string* family_name_out = nullptr, number_t* single_dest_result_out = nullptr);
+            std::string* result_out = nullptr, std::string* family_name_out = nullptr, number_t* single_dest_result_out = nullptr,
+            int max_input_length_in_result_out = 0);
 
         //static find
 

@@ -6,6 +6,8 @@ namespace discofloor
 {
 	class math_module : public bot_module
 	{
+        static constexpr inline int input_print_max_len = 100;
+
 		static dpp::task<void> run_calculate(const run_event& event)
 		{
             auto thinking = event.co_thinking_start();
@@ -24,6 +26,12 @@ namespace discofloor
             else
             {
                 std::string result_str = fixedphilip::math::format_number(result, decimals, separate);
+
+                // don't print excessively long expressions
+                if (expression.size() > input_print_max_len)
+                {
+                    expression = "[expression too long to print]";
+                }
 
                 co_await thinking;
                 event.thinking_end(std::format("### :abacus: **| Result:**\n> {} = **{}**", dpp::utility::markdown_escape(expression, true), result_str));
@@ -83,7 +91,7 @@ namespace discofloor
             try
             {
                 std::string result, family;
-                fixedphilip::math::conversion::convert(value, to, decimals, separate, &result, &family);
+                fixedphilip::math::conversion::convert(value, to, decimals, separate, &result, &family, nullptr, input_print_max_len);
                 response = "### :repeat: | " + family + ":\n> " + dpp::utility::markdown_escape(result, true);
             }
             catch (fixedphilip::math::conversion::error& e)

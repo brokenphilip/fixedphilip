@@ -64,7 +64,7 @@ namespace fixedphilip::math
 	}
 
 	void conversion::convert(const std::string& input, const std::string& destination_units, int decimals, bool separate,
-		std::string* result_out, std::string* family_name_out, number_t* single_dest_result_out)
+		std::string* result_out, std::string* family_name_out, number_t* single_dest_result_out, int max_input_length_in_result_out)
 	{
 		if (input.empty())
 		{
@@ -253,6 +253,12 @@ namespace fixedphilip::math
 					input_str += " ";
 				}
 				input_str += input_splits[i];
+			}
+
+			// don't print excessively long expressions
+			if (max_input_length_in_result_out > 0 && input_str.size() > max_input_length_in_result_out)
+			{
+				input_str = "[expression too long to print]";
 			}
 
 			if (to_results.size() == 1)
