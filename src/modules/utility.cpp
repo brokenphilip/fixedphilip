@@ -154,7 +154,7 @@ namespace discofloor
                 std::string title = std::format("### :frame_photo: | Extracted {} emoji{}{} from this message:",
                     extracted_emojis.size(), extracted_emojis.size() == 1 ? "" : "s", has_sticker ? " and 1 sticker" : "");
 
-                event.get_bot()->create_timed<timed_book>(title, emoji_infos, timed_book::tm_disable_buttons, message_ctx_menu->command.usr.id, 1, *message_ctx_menu, 60, true);
+                event.get_bot()->create_timed<timed_book>(title, emoji_infos, timed_book::tm_disable_buttons, 0, 1, *message_ctx_menu, 60);
             }
             // uncomment when we're able to get emojis from status and aboutme
             //else if (auto user_ctx_menu = event.get_user_context_menu())
