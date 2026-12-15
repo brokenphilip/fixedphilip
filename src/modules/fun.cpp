@@ -47,12 +47,15 @@ namespace discofloor
                         return false;
                     }
 
-                    //id = dpp::snowflake(id_str);
-                    //if (!id)
-                    //{
-                    //    new_load_settings.error("invalid ID");
-                    //    return false;
-                    //}
+                    id = dpp::snowflake(id_str);
+                    if (id == 0 && id_str != "0")
+                    {
+                        // if id is 0, that's fine, maybe it's just a default discord emoji
+                        // but if it failed to parse (ie. dpp::snowflake(id_str) returned 0)...
+                        // ...we check that by making sure the string is also just "0"
+                        new_load_settings.error("invalid ID");
+                        return false;
+                    }
 
                     if (!json_try_at(data, new_load_settings, "animated", animated))
                     {

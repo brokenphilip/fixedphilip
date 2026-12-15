@@ -105,17 +105,18 @@ namespace discofloor
                     co_return;
                 }
 
+                // emoji name-image pair
                 auto create_component = [](const std::string& text, const std::string& url) -> dpp::component
                 {
-                    auto text_display = dpp::component();
+                    dpp::component text_display;
                     text_display.set_type(dpp::cot_text_display);
                     text_display.set_content(text);
 
-                    auto thumbnail = dpp::component();
+                    dpp::component thumbnail;
                     thumbnail.set_type(dpp::cot_thumbnail);
                     thumbnail.set_thumbnail(url);
 
-                    auto section = dpp::component();
+                    dpp::component section;
                     section.set_type(dpp::cot_section);
                     section.add_component_v2(text_display);
                     section.set_accessory(thumbnail);
@@ -125,29 +126,33 @@ namespace discofloor
                 constexpr int emojis_per_page = 5;
                 std::vector<std::vector<dpp::component>> emoji_infos;
 
+                // we always have at least 1 page
                 emoji_infos.emplace_back();
-                int page_index = 0;
 
                 int count = extracted_emojis.size();
                 for (int i = 0; i < count; i++)
                 {
+                    // it's time for a new page
                     if (i != 0 && i % emojis_per_page == 0)
                     {
                         emoji_infos.emplace_back();
-                        page_index++;
                     }
+
+                    // add emoji info to the last page
                     auto& emoji = extracted_emojis[i];
-                    emoji_infos[page_index].push_back(create_component(std::format("{}\\. **\\:{}\\:**\n```\n{}\n```", 
+                    emoji_infos[emoji_infos.size() - 1].push_back(create_component(std::format("{}\\. **\\:{}\\:**\n```\n{}\n```",
                         i + 1, emoji.name, std::to_string(emoji.id)), emoji.get_url(4096)));
                 }
                 if (has_sticker)
                 {
+                    // it's time for an ew page
                     if (count != 0 && count % emojis_per_page == 0)
                     {
                         emoji_infos.emplace_back();
-                        page_index++;
                     }
-                    emoji_infos[page_index].push_back(create_component(std::format("{}\\. **\"{}\"**\n```\n{}\n```", 
+
+                    // add emoji info to the last page
+                    emoji_infos[emoji_infos.size() - 1].push_back(create_component(std::format("{}\\. **\"{}\"**\n```\n{}\n```",
                         count + 1, message.stickers[0].name, std::to_string(message.stickers[0].id)), message.stickers[0].get_url()));
                 }
 
@@ -156,7 +161,7 @@ namespace discofloor
 
                 event.get_bot()->create_timed<timed_book>(title, emoji_infos, timed_book::tm_disable_buttons, 0, 1, *message_ctx_menu, 60);
             }
-            // uncomment when we're able to get emojis from status and aboutme
+            // uncomment and complete when we're able to get emojis from status and aboutme
             //else if (auto user_ctx_menu = event.get_user_context_menu())
             //{
             //    auto user = user_ctx_menu->get_user();
@@ -204,7 +209,12 @@ namespace discofloor
                 attachments.set_id("say_attachments");
                 attachments.set_type(dpp::cot_file_upload);
                 attachments.set_label("Make me attach files");
-                //attachments.set_required(false); // seems to be broken dpp side for now? hence why we need the files param
+
+                // seems to be broken dpp side for now? hence why we need the files param
+                // update: dpp appears to have fixed this behavior, but it's still broken????
+                // presumably on discord's side or something idfk lmao
+                // uncomment this and remove "files" param when fixed
+                //attachments.set_required(false); 
                 attachments.set_min_values(1);
                 attachments.set_max_values(10);
             }
