@@ -186,6 +186,13 @@ namespace discofloor
                 co_return;
             }
 
+            auto files = event.get_cmd_optional_param_value<bool>("files", false);
+            if (files)
+            {
+                event.reply(dpp::message(":x: **| Files say option not supported in DPP v10.1.5**").set_flags(dpp::m_ephemeral));
+                co_return;
+            }
+
             std::vector<dpp::component> components;
 
             auto& text_input = components.emplace_back();
@@ -202,8 +209,8 @@ namespace discofloor
             think_for.set_text_style(dpp::text_paragraph);
             think_for.set_default_value("0 s");
             think_for.set_required(true);
-
-            if (event.get_cmd_optional_param_value<bool>("files", false))
+            /*
+            if (files)
             {
                 auto& attachments = components.emplace_back();
                 attachments.set_id("say_attachments");
@@ -217,7 +224,7 @@ namespace discofloor
                 //attachments.set_required(false); 
                 attachments.set_min_values(1);
                 attachments.set_max_values(10);
-            }
+            }*/
             event.get_slash_command()->dialog(dpp::interaction_modal_response("say_modal", "Say", components));
         }
 
