@@ -46,7 +46,8 @@ Ensure the required runtime libraries are installed before running `./fixedphili
 sudo apt install libopus0 openssl zlib1g
 
 # install dpp library in the current directory if you didn't build your own
-wget -O dpp.deb https://dl.dpp.dev/latest/linux-rpi-arm64
+# replace <version> with the dpp version (eg. "v10.1.5" or "latest") you're running
+wget -O dpp.deb https://dl.dpp.dev/<version>/linux-rpi-arm64
 sudo dpkg -i dpp.deb
 ```
 
@@ -142,7 +143,8 @@ sudo apt install openssh-client wget rsync build-essential gcc-aarch64-linux-gnu
                  libssl-dev:arm64 zlib1g-dev:arm64
 
 # install ARM64 dpp library in the current directory if you're not building your own
-wget -O dpp.deb https://dl.dpp.dev/latest/linux-rpi-arm64
+# replace <version> with the dpp version (eg. "v10.1.5" or "latest") you're building against
+wget -O dpp.deb https://dl.dpp.dev/<version>/linux-rpi-arm64
 sudo dpkg -i dpp.deb
 ```
 Start VS, and in the menu bar, navigate to **File -> Open -> Project/Solution**, and select `CMakeLists.txt` to open fixedphilip as a VS project.
